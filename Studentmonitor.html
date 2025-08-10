@@ -1,0 +1,1389 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Studentmonitor</title><style></style></head><body><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Monitor - AI Assistant</title>
+    <!-- Tailwind CSS CDN for easy styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked.js for markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        body.light {
+            background: #f0f4f8;
+            color: #1f2937;
+        }
+        body.dark {
+            background: #111827;
+            color: #e5e7eb;
+        }
+        .loading-dots span {
+            animation: bounce 1s infinite ease-in-out;
+            opacity: 0;
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin: 0 2px;
+            background-color: #4a90e2;
+            border-radius: 50%;
+        }
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0s; }
+        @keyframes bounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .subject-button {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .subject-button.selected {
+            background-color: #4338ca;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(67, 56, 202, 0.5), 0 4px 6px -2px rgba(67, 56, 202, 0.25);
+            transform: scale(1.05);
+        }
+        .subject-button:not(.selected):hover {
+            transform: translateY(-2px);
+            background-color: #f1f5f9;
+        }
+        .dark .subject-button:not(.selected) {
+            background-color: #374151;
+            color: #d1d5db;
+        }
+        .dark .subject-button:not(.selected):hover {
+            background-color: #4b5563;
+        }
+        .upload-area {
+            cursor: pointer;
+            border: 2px dashed #9ca3af;
+            transition: all 0.2s ease-in-out;
+        }
+        .upload-area:hover {
+            border-color: #4f46e5;
+            background-color: #eef2ff;
+        }
+        .dark .upload-area {
+            border-color: #6b7280;
+            background-color: #1f2937;
+        }
+        .dark .upload-area:hover {
+            border-color: #4f46e5;
+            background-color: #1f2937;
+        }
+        .answer-box {
+            border-left: 5px solid #4338ca;
+            border-radius: 0 0.75rem 0.75rem 0;
+            padding: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            background: linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
+            position: relative;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .dark .answer-box {
+            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            color: #e5e7eb;
+        }
+        .profile-btn {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 50;
+            background-color: #4338ca;
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease;
+        }
+        .profile-btn:hover {
+            background-color: #3730a3;
+            transform: scale(1.05);
+        }
+        .settings-btn {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 50;
+            background-color: #4338ca;
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease;
+        }
+        .settings-btn:hover {
+            background-color: #3730a3;
+            transform: scale(1.05);
+        }
+        .main-container {
+            transition: background-color 0.3s;
+        }
+        .dark .main-container {
+            background-color: #1f2937;
+        }
+        /* Toggle Switch Styling */
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .dark .slider {
+            background-color: #4a5568;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #4338ca;
+        }
+        input:checked + .slider:before {
+            transform: translateX(1.5rem);
+        }
+        .dark input:checked + .slider {
+            background-color: #4338ca;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen light">
+
+    <main class="flex-grow container mx-auto p-4 md:p-8">
+        <!-- Settings Button -->
+        <button id="settings-btn" class="settings-btn focus:outline-none hidden">
+            <i class="fa-solid fa-gear"></i>
+        </button>
+
+        <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl p-6 md:p-12 my-8 border-4 border-indigo-100 main-container">
+            
+            <!-- Logo Section -->
+            <div class="flex flex-col items-center justify-center mb-6">
+                <a href="#" class="flex items-center space-x-3 p-4 md:p-6 bg-white rounded-3xl shadow-xl transition-shadow duration-300">
+                    <!-- Icon -->
+                    <div class="bg-indigo-600 text-white p-4 rounded-full flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-graduation-cap text-3xl"></i>
+                    </div>
+                    <!-- Text -->
+                    <div class="flex flex-col">
+                        <span class="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">
+                            Study Monitor
+                        </span>
+                        <span class="text-sm md:text-base font-medium text-gray-500 mt-1">
+                            AI-Powered Assistant
+                        </span>
+                    </div>
+                </a>
+            </div>
+            
+            <p class="text-center text-gray-600 mb-8 md:mb-10 text-lg md:text-xl">
+                Get answers from images or text!
+            </p>
+
+            <!-- Input Area -->
+            <div class="space-y-8">
+                <!-- Text Input -->
+                <div>
+                    <label for="question-input" class="block text-gray-700 font-semibold mb-2">Write your question here (optional):</label>
+                    <textarea id="question-input" rows="3" class="w-full px-5 py-4 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-200 focus:border-indigo-400 transition-all resize-y" placeholder="Example: What is in this image?"></textarea>
+
+                    <!-- Response Area (Now between input and solve button) -->
+                    <div id="response-container" class="mt-4 pt-4 border-t-2 border-gray-200 hidden">
+                        <div id="loading-indicator" class="hidden text-center">
+                            <div class="loading-dots">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                            <p id="loading-message" class="mt-4 text-gray-500 font-medium">Thinking...</p>
+                        </div>
+                        <div id="response-output" class="prose max-w-none text-gray-800 answer-box hidden">
+                            <!-- AI's response will be displayed here -->
+                            <div class="flex items-center justify-end space-x-2 absolute top-4 right-4">
+                                <button id="listen-button" class="bg-indigo-200 text-indigo-700 hover:bg-indigo-300 transition-colors py-2 px-4 rounded-lg font-medium text-sm hidden">
+                                    <i class="fa-solid fa-volume-up mr-1"></i> Sunne
+                                </button>
+                                <button id="copy-button" class="bg-gray-200 text-gray-600 hover:bg-gray-300 transition-colors py-2 px-4 rounded-lg font-medium text-sm hidden">
+                                    <i class="fa-solid fa-copy mr-1"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="solve-button-text-container" class="mt-4">
+                        <button id="solve-button-text" class="w-full bg-indigo-600 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-all transform hover:scale-105" disabled>
+                            <i class="fa-solid fa-rocket mr-2"></i> Solve
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Image Upload Area -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Or upload an image (optional):</label>
+                    <div id="image-upload-area" class="upload-area flex flex-col items-center justify-center p-6 bg-gray-50 rounded-xl">
+                        <i class="fa-solid fa-cloud-arrow-up text-5xl text-gray-400 mb-3"></i>
+                        <p class="text-gray-500 font-medium">Click or drag your image here</p>
+                        <input type="file" id="image-input" class="hidden" accept="image/png, image/jpeg">
+                    </div>
+                    <div id="solve-button-image-container" class="mt-4 hidden">
+                        <button id="solve-button-image" class="w-full bg-indigo-600 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-all transform hover:scale-105">
+                            <i class="fa-solid fa-rocket mr-2"></i> Solve
+                        </button>
+                        <button id="clear-image-button" class="mt-2 w-full bg-red-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-600 transition-colors">Remove Image</button>
+                    </div>
+                </div>
+
+                <!-- Subject Selection -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-4">Choose a subject:</label>
+                    <div id="subject-selection-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                        <!-- Subject buttons will be dynamically added here -->
+                    </div>
+                </div>
+
+                <!-- Practice Questions Section -->
+                <div id="practice-questions-section" class="mt-8 pt-8 border-t-2 border-gray-200 hidden">
+                    <h3 class="text-center text-gray-700 font-bold text-2xl mb-4">Practice Questions</h3>
+                    <p class="text-center text-gray-600 mb-6">Practice with questions generated by AI based on your selected subject and class.</p>
+                    <button id="generate-questions-btn" class="w-full bg-green-600 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all transform hover:scale-105">
+                        <i class="fa-solid fa-question-circle mr-2"></i> Generate Questions
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- First-Time User Modal with API Key Input -->
+    <div id="first-time-modal" class="fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-lg w-full">
+            <h2 class="text-3xl font-bold text-gray-800 text-center mb-6">Welcome!</h2>
+            <p class="text-center text-gray-600 mb-6">Please enter your details and Gemini API Key to continue.</p>
+            <form id="profile-form" class="space-y-4">
+                <div>
+                    <label for="profile-name" class="block text-gray-700 font-semibold mb-1">Name:</label>
+                    <input type="text" id="profile-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="Your Name" required>
+                </div>
+                <div>
+                    <label for="profile-class" class="block text-gray-700 font-semibold mb-1">Class:</label>
+                    <select id="profile-class" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" required>
+                        <option value="">-- Select Class --</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                        <option value="9">9</option>
+                        <option value="10">10</option>
+                        <option value="11">11</option>
+                        <option value="12">12</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="profile-board" class="block text-gray-700 font-semibold mb-1">Board:</label>
+                    <select id="profile-board" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" required>
+                        <option value="">-- Select Board --</option>
+                        <option value="CBSE">CBSE</option>
+                        <option value="ICSE">ICSE</option>
+                        <option value="Delhi Board">Delhi Board</option>
+                        <option value="UP Board">UP Board</option>
+                        <option value="Bihar Board">Bihar Board</option>
+                        <option value="Maharashtra Board">Maharashtra Board</option>
+                        <option value="Rajasthan Board">Rajasthan Board</option>
+                        <option value="Madhya Pradesh Board">Madhya Pradesh Board</option>
+                        <option value="State Board (Others)">State Board (Others)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="api-key-input" class="block text-gray-700 font-semibold mb-1">Gemini API Key:</label>
+                    <input type="password" id="api-key-input" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="Paste your API key here" required>
+                </div>
+                <div>
+                    <label for="answer-language" class="block text-gray-700 font-semibold mb-1">Answer Language:</label>
+                    <select id="answer-language" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" required>
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-indigo-700 transition-all">Submit</button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8 max-w-lg w-full transition-colors">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Settings</h2>
+                <button id="close-settings-modal-btn" class="text-gray-500 hover:text-gray-800 dark:hover:text-gray-100">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+            </div>
+            <div class="space-y-6">
+                <!-- Profile Settings -->
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4">Profile</h3>
+                    <form id="edit-profile-form" class="space-y-4">
+                        <div>
+                            <label for="edit-profile-name" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Name:</label>
+                            <input type="text" id="edit-profile-name" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" required>
+                        </div>
+                        <div>
+                            <label for="edit-profile-class" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Class:</label>
+                            <select id="edit-profile-class" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" required>
+                                <option value="">-- Select Class --</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                                <option value="11">11</option>
+                                <option value="12">12</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="edit-profile-board" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Board:</label>
+                            <select id="edit-profile-board" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-ring-indigo-200" required>
+                                <option value="">-- Select Board --</option>
+                                <option value="CBSE">CBSE</option>
+                                <option value="ICSE">ICSE</option>
+                                <option value="Delhi Board">Delhi Board</option>
+                                <option value="UP Board">UP Board</option>
+                                <option value="Bihar Board">Bihar Board</option>
+                                <option value="Maharashtra Board">Maharashtra Board</option>
+                                <option value="Rajasthan Board">Rajasthan Board</option>
+                                <option value="Madhya Pradesh Board">Madhya Pradesh Board</option>
+                                <option value="State Board (Others)">State Board (Others)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="edit-answer-language" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Answer Language:</label>
+                            <select id="edit-answer-language" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" required>
+                                <option value="en">English</option>
+                                <option value="hi">Hindi</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-indigo-700 transition-all">Save Changes</button>
+                    </form>
+                </div>
+                
+                <!-- API Key Management -->
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4">Gemini API Key</h3>
+                    <div class="space-y-4">
+                        <div id="api-key-display-container">
+                            <p class="text-gray-700 dark:text-gray-300">
+                                Current Key: <span id="api-key-display" class="font-mono text-sm"></span>
+                            </p>
+                        </div>
+                        <div id="api-key-edit-form" class="hidden space-y-4">
+                            <div>
+                                <label for="edit-api-key-input" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">New API Key:</label>
+                                <input type="password" id="edit-api-key-input" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="Paste your new key here" required>
+                            </div>
+                            <button id="save-api-key-btn" class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-indigo-700 transition-all">Save New Key</button>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2 mt-4">
+                            <button id="change-api-key-btn" class="flex-1 bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-blue-700 transition-all">Change API Key</button>
+                            <button id="remove-api-key-btn" class="flex-1 bg-red-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-red-700 transition-all">Remove API Key</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- App Settings -->
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4">App Settings</h3>
+                    <div class="space-y-4">
+                        <!-- Dark Mode Toggle -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700 dark:text-gray-300">Dark Mode</span>
+                            <label class="switch relative inline-block w-12 h-6">
+                                <input type="checkbox" id="dark-mode-toggle">
+                                <span class="slider round absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-400 rounded-full transition-colors before:absolute before:content-[''] before:h-5 before:w-5 before:left-0.5 before:bottom-0.5 before:bg-white before:rounded-full before:transition-transform"></span>
+                            </label>
+                        </div>
+                        <!-- Practice Questions Toggle -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700 dark:text-gray-300">Practice Questions Feature</span>
+                            <label class="switch relative inline-block w-12 h-6">
+                                <input type="checkbox" id="practice-questions-toggle">
+                                <span class="slider round absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-400 rounded-full transition-colors before:absolute before:content-[''] before:h-5 before:w-5 before:left-0.5 before:bottom-0.5 before:bg-white before:rounded-full before:transition-transform"></span>
+                            </label>
+                        </div>
+                        <!-- TTS Language Select -->
+                        <div>
+                            <label for="tts-language" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Answer Speech Language:</label>
+                            <select id="tts-language" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" required>
+                                <option value="hi">Hindi</option>
+                                <option value="en-US">English (US)</option>
+                                <option value="gu-IN">Gujarati</option>
+                                <option value="mr-IN">Marathi</option>
+                                <option value="bn-BD">Bengali</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Answer History -->
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4">Answer History</h3>
+                    <div id="answer-history-list" class="space-y-2 max-h-48 overflow-y-auto">
+                        <p class="text-center text-gray-500 dark:text-gray-400">No history found.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Ask Modal -->
+    <div id="pdf-ask-modal" class="fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8 max-w-lg w-full transition-colors">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Ask from PDF</h2>
+                <button id="close-pdf-modal-btn" class="text-gray-500 hover:text-gray-800 dark:hover:text-gray-100">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+            </div>
+            <p class="text-center text-red-500 mb-4">
+                <i class="fa-solid fa-circle-exclamation mr-2"></i> Direct PDF upload is not supported yet. Please copy and paste the text from your PDF here.
+            </p>
+            <div class="space-y-4">
+                <div>
+                    <label for="pdf-text-input" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Paste your PDF text here:</label>
+                    <textarea id="pdf-text-input" rows="5" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="Paste your PDF content here..."></textarea>
+                </div>
+                <div>
+                    <label for="pdf-question-input" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Write your question:</label>
+                    <textarea id="pdf-question-input" rows="3" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="What information do you need from the PDF? Or 'summarize'..."></textarea>
+                </div>
+                <button id="solve-pdf-btn" class="w-full bg-purple-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-purple-700 transition-all" disabled>
+                    <i class="fa-solid fa-magnifying-glass mr-2"></i> Solve PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dictionary Modal -->
+    <div id="dictionary-modal" class="fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8 max-w-lg w-full transition-colors">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Dictionary</h2>
+                <button id="close-dictionary-modal-btn" class="text-gray-500 hover:text-gray-800 dark:hover:text-gray-100">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label for="word-input" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Word:</label>
+                    <input type="text" id="word-input" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="Example: Apple" required>
+                </div>
+                <div>
+                    <label for="language-input" class="block text-gray-700 dark:text-gray-300 font-semibold mb-1">Languages to translate to (comma separated):</label>
+                    <input type="text" id="language-input" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="Example: Hindi, English" value="Hindi, English" required>
+                </div>
+                <button id="search-word-btn" class="w-full bg-teal-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-teal-700 transition-all">
+                    <i class="fa-solid fa-search mr-2"></i> Search
+                </button>
+            </div>
+            <div id="dictionary-result" class="mt-6 border-t pt-6 hidden">
+                <p id="dictionary-loading" class="text-center text-gray-500 hidden"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading...</p>
+                <div id="dictionary-output" class="prose max-w-none relative answer-box">
+                    <button id="copy-dictionary-btn" class="absolute top-4 right-4 bg-gray-200 text-gray-600 hover:bg-gray-300 transition-colors py-2 px-4 rounded-lg font-medium text-sm hidden">
+                        <i class="fa-solid fa-copy mr-1"></i> Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Answer Modal -->
+    <div id="history-answer-modal" class="fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8 max-w-lg w-full transition-colors">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Answer History</h2>
+                <button id="close-history-answer-modal-btn" class="text-gray-500 hover:text-gray-800 dark:hover:text-gray-100">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+            </div>
+            <div id="history-answer-content" class="answer-box">
+                <!-- History answer will be displayed here -->
+            </div>
+        </div>
+    </div>
+
+
+    <footer class="p-4 text-center text-gray-500 text-sm border-t border-gray-200 mt-auto dark:border-gray-700">
+        <p class="text-sm text-gray-500">© 2025 Study Monitor | Powered by Divyansh Deewana ❤️</p>
+    </footer>
+
+    <script>
+        // Frontend ab seedhe Gemini API endpoints ko call karega
+        const geminiApiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent';
+        const ttsApiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent';
+        // API key ab local storage se aayegi, hardcoded nahi hai.
+
+        const body = document.body;
+        const mainContent = document.querySelector('main');
+        const questionInput = document.getElementById('question-input');
+        const subjectGrid = document.getElementById('subject-selection-grid');
+        const solveButtonTextContainer = document.getElementById('solve-button-text-container');
+        const solveButtonImageContainer = document.getElementById('solve-button-image-container');
+        const solveButtonText = document.getElementById('solve-button-text');
+        const solveButtonImage = document.getElementById('solve-button-image');
+        const responseOutput = document.getElementById('response-output');
+        const responseContainer = document.getElementById('response-container');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const loadingMessage = document.getElementById('loading-message');
+        const imageUploadArea = document.getElementById('image-upload-area');
+        const imageInput = document.getElementById('image-input');
+        const clearImageButton = document.getElementById('clear-image-button');
+        const copyButton = document.getElementById('copy-button');
+        const listenButton = document.getElementById('listen-button');
+        const settingsBtn = document.getElementById('settings-btn');
+        const firstTimeModal = document.getElementById('first-time-modal');
+        const profileForm = document.getElementById('profile-form');
+        const settingsModal = document.getElementById('settings-modal');
+        const closeSettingsModalBtn = document.getElementById('close-settings-modal-btn');
+        const editProfileForm = document.getElementById('edit-profile-form');
+        const darkModeToggle = document.getElementById('dark-mode-toggle');
+        const practiceQuestionsToggle = document.getElementById('practice-questions-toggle');
+        const practiceQuestionsSection = document.getElementById('practice-questions-section');
+        const generateQuestionsBtn = document.getElementById('generate-questions-btn');
+        const ttsLanguageSelect = document.getElementById('tts-language');
+        const answerHistoryList = document.getElementById('answer-history-list');
+        const historyAnswerModal = document.getElementById('history-answer-modal');
+        const closeHistoryAnswerModalBtn = document.getElementById('close-history-answer-modal-btn');
+        const historyAnswerContent = document.getElementById('history-answer-content');
+        
+        // New API key related elements
+        const apiKeyInput = document.getElementById('api-key-input');
+        const apiKeyDisplay = document.getElementById('api-key-display');
+        const apiKeyEditForm = document.getElementById('api-key-edit-form');
+        const editApiKeyInput = document.getElementById('edit-api-key-input');
+        const saveApiKeyBtn = document.getElementById('save-api-key-btn');
+        const changeApiKeyBtn = document.getElementById('change-api-key-btn');
+        const removeApiKeyBtn = document.getElementById('remove-api-key-btn');
+
+        let uploadedImageBase64 = null;
+        let selectedMode = 'human';
+        let userData = null;
+        let ttsAudioPlayer = new Audio();
+        let currentAnswerText = "";
+        let geminiApiKey = null;
+
+        const subjects = [
+            { name: "General", icon: "fa-solid fa-lightbulb", color: "text-yellow-500" },
+            { name: "Hindi", icon: "fa-solid fa-language", color: "text-red-500" },
+            { name: "English", icon: "fa-solid fa-spell-check", color: "text-blue-500" },
+            { name: "Math", icon: "fa-solid fa-calculator", color: "text-green-500" },
+            { name: "Physics", icon: "fa-solid fa-atom", color: "text-purple-500" },
+            { name: "Chemistry", icon: "fa-solid fa-flask", color: "text-orange-500" },
+            { name: "Biology", icon: "fa-solid fa-dna", color: "text-pink-500" },
+            { name: "Computer Science", icon: "fa-solid fa-laptop-code", color: "text-cyan-500" },
+        ];
+
+        let selectedSubject = "General";
+
+        // TTS voice mapping
+        const ttsVoices = {
+            'hi': 'Kore',
+            'en-US': 'Zephyr',
+            'gu-IN': 'Laomedeia',
+            'mr-IN': 'Iapetus',
+            'bn-BD': 'Sadachbia'
+        };
+
+        // Helper functions for TTS audio conversion
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcmData, sampleRate) {
+            const pcm16 = new Int16Array(pcmData);
+            const numChannels = 1;
+            const bytesPerSample = 2;
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const dataSize = pcm16.length * bytesPerSample;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            let offset = 0;
+            // RIFF header
+            function writeString(str) { for (let i = 0; i < str.length; i++) view.setUint8(offset++, str.charCodeAt(i)); }
+            function writeUint32(val) { view.setUint32(offset, val, true); offset += 4; }
+            function writeUint16(val) { view.setUint16(offset, val, true); offset += 2; }
+
+            writeString('RIFF');
+            writeUint32(36 + dataSize);
+            writeString('WAVE');
+            writeString('fmt ');
+            writeUint32(16);
+            writeUint16(1); // PCM format
+            writeUint16(numChannels);
+            writeUint32(sampleRate);
+            writeUint32(byteRate);
+            writeUint16(blockAlign);
+            writeUint16(bytesPerSample * 8); // Bits per sample
+            writeString('data');
+            writeUint32(dataSize);
+
+            // Write PCM data
+            for (let i = 0; i < pcm16.length; i++) {
+                view.setInt16(offset, pcm16[i], true);
+                offset += 2;
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+
+        // Function to save user data and API key to local storage
+        function saveUserData() {
+            if (userData) {
+                localStorage.setItem('userData', JSON.stringify(userData));
+            }
+        }
+        function saveApiKey(key) {
+            localStorage.setItem('geminiApiKey', key);
+        }
+        function removeApiKey() {
+            localStorage.removeItem('geminiApiKey');
+        }
+
+        // Function to load user data and settings from local storage
+        function loadUserDataAndSettings() {
+            const storedData = localStorage.getItem('userData');
+            geminiApiKey = localStorage.getItem('geminiApiKey');
+            const darkMode = localStorage.getItem('darkMode') === 'true';
+
+            // Apply dark mode immediately
+            if (darkMode) {
+                document.documentElement.classList.add('dark');
+                body.classList.remove('light');
+                body.classList.add('dark');
+                if (darkModeToggle) darkModeToggle.checked = true;
+            } else {
+                document.documentElement.classList.remove('dark');
+                body.classList.remove('dark');
+                body.classList.add('light');
+                if (darkModeToggle) darkModeToggle.checked = false;
+            }
+
+            if (storedData && geminiApiKey) {
+                userData = JSON.parse(storedData);
+                settingsBtn.classList.remove('hidden');
+                setAnswerModeByClass();
+                if (practiceQuestionsToggle) practiceQuestionsToggle.checked = userData.practiceQuestionsEnabled;
+                updatePracticeQuestionsVisibility();
+                mainContent.style.display = 'block';
+                firstTimeModal.classList.add('hidden');
+            } else {
+                firstTimeModal.classList.remove('hidden');
+                mainContent.style.display = 'none';
+                settingsBtn.classList.add('hidden');
+            }
+        }
+
+        function setAnswerModeByClass() {
+            if (userData) {
+                const userClass = parseInt(userData.class);
+                if (userClass >= 1 && userClass <= 8) {
+                    selectedMode = 'student';
+                } else if (userClass >= 9 && userClass <= 12) {
+                    selectedMode = 'ai';
+                } else {
+                    selectedMode = 'human';
+                }
+            }
+        }
+
+        // Dynamically create subject buttons
+        function renderSubjectButtons() {
+            subjectGrid.innerHTML = '';
+            subjects.forEach(subject => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `subject-button flex flex-col items-center justify-center p-4 bg-gray-100 dark:bg-gray-700 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition-all`;
+                button.innerHTML = `<i class="${subject.icon} text-3xl mb-2 ${subject.color}"></i><span>${subject.name}</span>`;
+                button.setAttribute('data-subject', subject.name);
+
+                if (subject.name === selectedSubject) {
+                    button.classList.add('selected');
+                }
+
+                button.addEventListener('click', () => {
+                    document.querySelectorAll('.subject-button').forEach(btn => btn.classList.remove('selected'));
+                    button.classList.add('selected');
+                    selectedSubject = subject.name;
+                });
+                subjectGrid.appendChild(button);
+            });
+            
+            // Add PDF Ask and Dictionary buttons
+            const pdfAskBtn = document.createElement('button');
+            pdfAskBtn.id = 'pdf-ask-btn';
+            pdfAskBtn.className = 'flex items-center justify-center col-span-full px-6 py-3 bg-purple-600 text-white rounded-lg font-bold shadow-lg hover:bg-purple-700 transition-colors mt-4';
+            pdfAskBtn.innerHTML = '<i class="fa-solid fa-file-pdf mr-2"></i> Ask from PDF';
+            subjectGrid.appendChild(pdfAskBtn);
+
+            const dictionaryBtn = document.createElement('button');
+            dictionaryBtn.id = 'dictionary-btn';
+            dictionaryBtn.className = 'flex items-center justify-center col-span-full px-6 py-3 bg-teal-600 text-white rounded-lg font-bold shadow-lg hover:bg-teal-700 transition-colors mt-4';
+            dictionaryBtn.innerHTML = '<i class="fa-solid fa-book-open mr-2"></i> Dictionary';
+            subjectGrid.appendChild(dictionaryBtn);
+
+            document.getElementById('pdf-ask-btn').addEventListener('click', () => {
+                pdfAskModal.classList.remove('hidden');
+            });
+            document.getElementById('dictionary-btn').addEventListener('click', () => {
+                dictionaryModal.classList.remove('hidden');
+            });
+        }
+
+        function updatePracticeQuestionsVisibility() {
+            if (userData && userData.practiceQuestionsEnabled) {
+                practiceQuestionsSection.classList.remove('hidden');
+            } else {
+                practiceQuestionsSection.classList.add('hidden');
+            }
+        }
+        
+        // Update solve button visibility and state
+        function updateSolveButtonState() {
+            const isQuestion = questionInput.value.trim() !== '';
+            
+            solveButtonText.disabled = !isQuestion;
+
+            if (uploadedImageBase64) {
+                solveButtonImageContainer.classList.remove('hidden');
+                imageUploadArea.classList.add('hidden');
+            } else {
+                solveButtonImageContainer.classList.add('hidden');
+                imageUploadArea.classList.remove('hidden');
+            }
+        }
+        
+        questionInput.addEventListener('input', updateSolveButtonState);
+
+        // Image upload functionality
+        imageUploadArea.addEventListener('click', () => imageInput.click());
+        imageUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            imageUploadArea.classList.add('bg-indigo-50', 'border-indigo-500');
+        });
+        imageUploadArea.addEventListener('dragleave', () => {
+            imageUploadArea.classList.remove('bg-indigo-50', 'border-indigo-500');
+        });
+        imageUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            imageUploadArea.classList.remove('bg-indigo-50', 'border-indigo-500');
+            const file = e.dataTransfer.files[0];
+            handleImageFile(file);
+        });
+        imageInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            handleImageFile(file);
+        });
+
+        function handleImageFile(file) {
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedImageBase64 = e.target.result.split(',')[1];
+                    updateSolveButtonState();
+                    questionInput.disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearImage() {
+            uploadedImageBase64 = null;
+            imageInput.value = null;
+            updateSolveButtonState();
+            questionInput.disabled = false;
+            responseContainer.classList.add('hidden');
+        }
+
+        clearImageButton.addEventListener('click', clearImage);
+
+        // Copy button functionality
+        copyButton.addEventListener('click', () => {
+            const textToCopy = responseOutput.innerText;
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = textToCopy;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+            
+            const originalText = copyButton.innerHTML;
+            copyButton.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Copied!';
+            copyButton.classList.add('bg-green-500', 'text-white');
+            copyButton.classList.remove('bg-gray-200', 'text-gray-600');
+            setTimeout(() => {
+                copyButton.innerHTML = originalText;
+                copyButton.classList.remove('bg-green-500', 'text-white');
+                copyButton.classList.add('bg-gray-200', 'text-gray-600');
+            }, 2000);
+        });
+
+        // Settings button functionality
+        settingsBtn.addEventListener('click', () => {
+            const profileNameInput = document.getElementById('edit-profile-name');
+            const profileClassInput = document.getElementById('edit-profile-class');
+            const profileBoardInput = document.getElementById('edit-profile-board');
+            const answerLanguageInput = document.getElementById('edit-answer-language');
+
+            if (userData) {
+                profileNameInput.value = userData.name;
+                profileClassInput.value = userData.class;
+                profileBoardInput.value = userData.board;
+                answerLanguageInput.value = userData.answerLanguage;
+                ttsLanguageSelect.value = userData.ttsLanguage || 'hi';
+                darkModeToggle.checked = document.documentElement.classList.contains('dark');
+                practiceQuestionsToggle.checked = userData.practiceQuestionsEnabled;
+                
+                // Update API key display
+                const maskedKey = geminiApiKey.substring(0, 4) + '...****';
+                apiKeyDisplay.textContent = maskedKey;
+            }
+            renderAnswerHistory();
+            settingsModal.classList.remove('hidden');
+        });
+        closeSettingsModalBtn.addEventListener('click', () => {
+            settingsModal.classList.add('hidden');
+        });
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) {
+                settingsModal.classList.add('hidden');
+            }
+        });
+
+        // First-time user form submission
+        profileForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('profile-name').value;
+            const userClass = document.getElementById('profile-class').value;
+            const board = document.getElementById('profile-board').value;
+            const answerLanguage = document.getElementById('answer-language').value;
+            const key = document.getElementById('api-key-input').value;
+
+            saveApiKey(key);
+            const newUserData = { name, class: userClass, board, answerLanguage, ttsLanguage: 'hi', practiceQuestionsEnabled: true };
+            localStorage.setItem('userData', JSON.stringify(newUserData));
+            
+            userData = newUserData;
+            loadUserDataAndSettings();
+        });
+
+        // Edit profile form submission
+        editProfileForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            userData.name = document.getElementById('edit-profile-name').value;
+            userData.class = document.getElementById('edit-profile-class').value;
+            userData.board = document.getElementById('edit-profile-board').value;
+            userData.answerLanguage = document.getElementById('edit-answer-language').value;
+            
+            saveUserData();
+            loadUserDataAndSettings();
+            setAnswerModeByClass();
+            settingsModal.classList.add('hidden');
+        });
+
+        // API Key Management in Settings
+        changeApiKeyBtn.addEventListener('click', () => {
+            apiKeyEditForm.classList.remove('hidden');
+            changeApiKeyBtn.classList.add('hidden');
+            removeApiKeyBtn.classList.add('hidden');
+            editApiKeyInput.value = '';
+            editApiKeyInput.focus();
+        });
+
+        saveApiKeyBtn.addEventListener('click', () => {
+            const newKey = editApiKeyInput.value;
+            if (newKey) {
+                saveApiKey(newKey);
+                geminiApiKey = newKey;
+                const maskedKey = geminiApiKey.substring(0, 4) + '...****';
+                apiKeyDisplay.textContent = maskedKey;
+                apiKeyEditForm.classList.add('hidden');
+                changeApiKeyBtn.classList.remove('hidden');
+                removeApiKeyBtn.classList.remove('hidden');
+                alert('API key successfully updated!');
+            }
+        });
+
+        removeApiKeyBtn.addEventListener('click', () => {
+            if (confirm("Are you sure you want to remove your API key? You will be asked to re-enter it on the next page load.")) {
+                removeApiKey();
+                localStorage.removeItem('userData');
+                window.location.reload();
+            }
+        });
+
+        // Dark mode toggle functionality
+        darkModeToggle.addEventListener('change', () => {
+            if (darkModeToggle.checked) {
+                document.documentElement.classList.add('dark');
+                body.classList.remove('light');
+                body.classList.add('dark');
+                localStorage.setItem('darkMode', 'true');
+            } else {
+                document.documentElement.classList.remove('dark');
+                body.classList.remove('dark');
+                body.classList.add('light');
+                localStorage.setItem('darkMode', 'false');
+            }
+        });
+
+        // Practice questions toggle functionality
+        practiceQuestionsToggle.addEventListener('change', () => {
+            userData.practiceQuestionsEnabled = practiceQuestionsToggle.checked;
+            saveUserData();
+            updatePracticeQuestionsVisibility();
+        });
+        
+        // TTS language setting functionality
+        ttsLanguageSelect.addEventListener('change', () => {
+            userData.ttsLanguage = ttsLanguageSelect.value;
+            saveUserData();
+        });
+
+        // Answer History functionality
+        function saveAnswerToHistory(question, answer) {
+            let history = JSON.parse(localStorage.getItem('history') || '[]');
+            const timestamp = new Date().toLocaleString();
+            history.unshift({ question, answer, timestamp });
+            if (history.length > 20) {
+                history.pop();
+            }
+            localStorage.setItem('history', JSON.stringify(history));
+        }
+
+        function renderAnswerHistory() {
+            const history = JSON.parse(localStorage.getItem('history') || '[]');
+            if (history.length === 0) {
+                answerHistoryList.innerHTML = '<p class="text-center text-gray-500 dark:text-gray-400">No history found.</p>';
+                return;
+            }
+            
+            answerHistoryList.innerHTML = '';
+            history.forEach((item, index) => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'cursor-pointer p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors border-b border-gray-200 dark:border-gray-600 last:border-b-0';
+                historyItem.innerHTML = `<p class="font-semibold text-gray-800 dark:text-gray-100">${item.question}</p><span class="text-sm text-gray-500 dark:text-gray-400">${item.timestamp}</span>`;
+                historyItem.addEventListener('click', () => {
+                    historyAnswerContent.innerHTML = marked.parse(item.answer);
+                    historyAnswerModal.classList.remove('hidden');
+                });
+                answerHistoryList.appendChild(historyItem);
+            });
+        }
+        closeHistoryAnswerModalBtn.addEventListener('click', () => historyAnswerModal.classList.add('hidden'));
+
+        // Event handler for solve buttons
+        function solveQuestion(question, imageBase64, isPdfQuestion = false, isPractice = false) {
+            if (!geminiApiKey) {
+                alert('Please enter your Gemini API key in the settings to use this feature.');
+                return;
+            }
+            if (question === "" && !imageBase64 && !isPractice) {
+                const modal = document.createElement('div');
+                modal.className = "fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50";
+                modal.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-lg p-6 max-w-sm w-full text-center">
+                        <i class="fa-solid fa-circle-exclamation text-red-500 text-4xl mb-4"></i>
+                        <p class="text-gray-700 font-medium text-lg mb-4">Please enter a question or upload an image!</p>
+                        <button id="modal-close" class="bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">OK</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                document.getElementById('modal-close').addEventListener('click', () => modal.remove());
+                return;
+            }
+
+            responseContainer.classList.remove('hidden');
+            loadingIndicator.classList.remove('hidden');
+            responseOutput.classList.add('hidden');
+            responseOutput.innerHTML = '';
+            copyButton.classList.add('hidden');
+            listenButton.classList.add('hidden');
+            ttsAudioPlayer.pause();
+            
+            solveButtonText.disabled = true;
+            if (solveButtonImage) solveButtonImage.disabled = true;
+            if (document.getElementById('solve-pdf-btn')) document.getElementById('solve-pdf-btn').disabled = true;
+            if (generateQuestionsBtn) generateQuestionsBtn.disabled = true;
+
+            const originalSolveText = '<i class="fa-solid fa-rocket mr-2"></i> Solve';
+            const originalPdfText = '<i class="fa-solid fa-magnifying-glass mr-2"></i> Solve PDF';
+            const originalPracticeText = '<i class="fa-solid fa-question-circle mr-2"></i> Generate Questions';
+
+            let promptParts = [];
+            let promptText = "";
+
+            if (isPractice) {
+                promptText = `Generate 5 practice questions for class ${userData.class} on the subject ${selectedSubject}. The questions should be in ${userData.answerLanguage}. Do not provide answers.`;
+            } else {
+                setAnswerModeByClass();
+                const responseLanguage = userData.answerLanguage;
+                
+                if (selectedMode === 'human') {
+                    promptText = `Provide a short, easy-to-understand, human-like answer for the following ${selectedSubject} question. The answer should be concise and direct. The user is in class ${userData.class} of ${userData.board} board. Respond in ${responseLanguage}. Do not add any greetings like "Namaste" or "Hello".`;
+                } else if (selectedMode === 'student') {
+                    promptText = `Provide a concise, student-friendly answer for the following ${selectedSubject} question. The answer should be simple, clear, and easy to remember. The user is in class ${userData.class} of ${userData.board} board. Respond in ${responseLanguage}. Do not add any greetings like "Namaste" or "Hello".`;
+                } else {
+                    promptText = `Provide a detailed and comprehensive answer for the following ${selectedSubject} question. Use a professional tone and provide a step-by-step explanation. The user is in class ${userData.class} of ${userData.board} board. Respond in ${responseLanguage}. Do not add any greetings like "Namaste" or "Hello".`;
+                }
+    
+                if (isPdfQuestion) {
+                    promptText = `${promptText} The question is based on a provided text and is as follows: "${question}"`;
+                } else if (question) {
+                    promptText = `${promptText} The question is: "${question}"`;
+                } else {
+                    promptText = `${promptText} The question is related to the following image.`;
+                }
+            }
+
+
+            promptParts.push({ text: promptText });
+            
+            if (imageBase64) {
+                promptParts.push({
+                    inlineData: {
+                        mimeType: 'image/jpeg',
+                        data: imageBase64
+                    }
+                });
+            }
+            
+            const loadingMessages = [
+                "Analyzing question...",
+                "Searching for information...",
+                "Generating response...",
+                "Finalizing answer..."
+            ];
+            let messageIndex = 0;
+            loadingMessage.textContent = loadingMessages[messageIndex];
+            const messageInterval = setInterval(() => {
+                messageIndex = (messageIndex + 1) % loadingMessages.length;
+                loadingMessage.textContent = loadingMessages[messageIndex];
+            }, 2000);
+
+            async function callGeminiAPI(retries = 3, delay = 1000) {
+                try {
+                    const response = await fetch(`${geminiApiUrl}?key=${geminiApiKey}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ contents: promptParts }),
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 && retries > 0) {
+                            console.warn(`API call failed with status ${response.status}. Retrying in ${delay}ms...`);
+                            await new Promise(res => setTimeout(res, delay));
+                            return callGeminiAPI(retries - 1, delay * 2);
+                        }
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        const text = result.candidates[0].content.parts[0].text;
+                        const markdownText = marked.parse(text);
+                        responseOutput.innerHTML = markdownText;
+                        copyButton.classList.remove('hidden');
+                        listenButton.classList.remove('hidden');
+                        currentAnswerText = text;
+                        if (!isPractice) {
+                           saveAnswerToHistory(question, text);
+                        }
+                    } else {
+                        responseOutput.innerHTML = '<p class="text-red-500">Sorry, I could not find an answer. Please try again.</p>';
+                    }
+                } catch (error) {
+                    console.error('Error fetching data from Gemini API:', error);
+                    responseOutput.innerHTML = `<p class="text-red-500">An error occurred: ${error.message}. Please try again.</p>`;
+                } finally {
+                    clearInterval(messageInterval);
+                    loadingIndicator.classList.add('hidden');
+                    responseOutput.classList.remove('hidden');
+                    solveButtonText.disabled = false;
+                    if (solveButtonImage) solveButtonImage.disabled = false;
+                    if (document.getElementById('solve-pdf-btn')) document.getElementById('solve-pdf-btn').disabled = false;
+                    if (generateQuestionsBtn) generateQuestionsBtn.disabled = false;
+                    
+                    solveButtonText.innerHTML = originalSolveText;
+                    if (solveButtonImage) solveButtonImage.innerHTML = originalSolveText;
+                    if (document.getElementById('solve-pdf-btn')) document.getElementById('solve-pdf-btn').innerHTML = originalPdfText;
+                    if (generateQuestionsBtn) generateQuestionsBtn.innerHTML = originalPracticeText;
+                }
+            }
+            callGeminiAPI();
+        }
+
+        // Event listeners for main solve buttons
+        solveButtonText.addEventListener('click', () => solveQuestion(questionInput.value.trim(), null));
+        solveButtonImage.addEventListener('click', () => solveQuestion(questionInput.value.trim(), uploadedImageBase64));
+        generateQuestionsBtn.addEventListener('click', () => solveQuestion(null, null, false, true));
+
+        // TTS button functionality
+        listenButton.addEventListener('click', async () => {
+            if (!geminiApiKey) {
+                alert('Please enter your Gemini API key in the settings to use this feature.');
+                return;
+            }
+            if (ttsAudioPlayer.paused) {
+                listenButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Loading...';
+                try {
+                    const ttsLanguage = userData.ttsLanguage || 'hi';
+                    
+                    const payload = {
+                        contents: [{
+                            parts: [{ text: currentAnswerText }]
+                        }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: {
+                                voiceConfig: {
+                                    prebuiltVoiceConfig: { voiceName: ttsVoices[ttsLanguage] || 'Kore' }
+                                }
+                            }
+                        }
+                    };
+
+                    const response = await fetch(`${ttsApiUrl}?key=${geminiApiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    
+                    if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts[0].inlineData) {
+                        const audioData = result.candidates[0].content.parts[0].inlineData.data;
+                        const sampleRate = parseInt(result.candidates[0].content.parts[0].inlineData.mimeType.match(/rate=(\d+)/)[1], 10);
+                        
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const wavBlob = pcmToWav(pcmData, sampleRate);
+                        const audioUrl = URL.createObjectURL(wavBlob);
+                        
+                        ttsAudioPlayer.src = audioUrl;
+                        ttsAudioPlayer.play();
+                        
+                        listenButton.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> Pause';
+                    } else {
+                        throw new Error('Invalid audio data received');
+                    }
+                } catch (error) {
+                    console.error('TTS Error:', error);
+                    listenButton.innerHTML = '<i class="fa-solid fa-exclamation-circle mr-1"></i> Error';
+                    setTimeout(() => {
+                        listenButton.innerHTML = '<i class="fa-solid fa-volume-up mr-1"></i> Sunne';
+                    }, 3000);
+                }
+            } else {
+                ttsAudioPlayer.pause();
+                listenButton.innerHTML = '<i class="fa-solid fa-volume-up mr-1"></i> Sunne';
+            }
+        });
+        
+        ttsAudioPlayer.addEventListener('ended', () => {
+            listenButton.innerHTML = '<i class="fa-solid fa-volume-up mr-1"></i> Sunne';
+        });
+
+        // PDF Ask button functionality (previous logic)
+        const pdfAskModal = document.getElementById('pdf-ask-modal');
+        const closePdfModalBtn = document.getElementById('close-pdf-modal-btn');
+        const pdfTextInput = document.getElementById('pdf-text-input');
+        const pdfQuestionInput = document.getElementById('pdf-question-input');
+        const solvePdfBtn = document.getElementById('solve-pdf-btn');
+
+        closePdfModalBtn.addEventListener('click', () => {
+            pdfAskModal.classList.add('hidden');
+        });
+        pdfAskModal.addEventListener('click', (e) => {
+            if (e.target === pdfAskModal) {
+                pdfAskModal.classList.add('hidden');
+            }
+        });
+        pdfTextInput.addEventListener('input', () => {
+            if (pdfTextInput.value.trim() !== '' && pdfQuestionInput.value.trim() !== '') {
+                solvePdfBtn.disabled = false;
+            } else {
+                solvePdfBtn.disabled = true;
+            }
+        });
+        pdfQuestionInput.addEventListener('input', () => {
+            if (pdfTextInput.value.trim() !== '' && pdfQuestionInput.value.trim() !== '') {
+                solvePdfBtn.disabled = false;
+            } else {
+                solvePdfBtn.disabled = true;
+            }
+        });
+        solvePdfBtn.addEventListener('click', () => {
+            const pdfText = pdfTextInput.value.trim();
+            const pdfQuestion = pdfQuestionInput.value.trim();
+            const fullQuestion = `PDF content: "${pdfText}". My question is: "${pdfQuestion}"`;
+            solveQuestion(fullQuestion, null, true);
+            pdfAskModal.classList.add('hidden');
+        });
+
+        // Dictionary button functionality (previous logic)
+        const dictionaryModal = document.getElementById('dictionary-modal');
+        const closeDictionaryModalBtn = document.getElementById('close-dictionary-modal-btn');
+        const wordInput = document.getElementById('word-input');
+        const languageInput = document.getElementById('language-input');
+        const searchWordBtn = document.getElementById('search-word-btn');
+        const dictionaryResult = document.getElementById('dictionary-result');
+        const dictionaryLoading = document.getElementById('dictionary-loading');
+        const dictionaryOutput = document.getElementById('dictionary-output');
+        const copyDictionaryBtn = document.getElementById('copy-dictionary-btn');
+
+        closeDictionaryModalBtn.addEventListener('click', () => {
+            dictionaryModal.classList.add('hidden');
+            dictionaryResult.classList.add('hidden');
+            wordInput.value = '';
+            languageInput.value = 'Hindi, English';
+        });
+        dictionaryModal.addEventListener('click', (e) => {
+            if (e.target === dictionaryModal) {
+                dictionaryModal.classList.add('hidden');
+                dictionaryResult.classList.add('hidden');
+                wordInput.value = '';
+                languageInput.value = 'Hindi, English';
+            }
+        });
+        searchWordBtn.addEventListener('click', async () => {
+            if (!geminiApiKey) {
+                alert('Please enter your Gemini API key in the settings to use this feature.');
+                return;
+            }
+            const word = wordInput.value.trim();
+            const languages = languageInput.value.trim();
+            if (word === '' || languages === '') return;
+
+            dictionaryResult.classList.remove('hidden');
+            dictionaryLoading.classList.remove('hidden');
+            dictionaryOutput.innerHTML = '';
+            copyDictionaryBtn.classList.add('hidden');
+            searchWordBtn.disabled = true;
+            searchWordBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Searching...';
+            
+            const prompt = `Provide a concise meaning and one example for the word "${word}" in the following languages: ${languages}. Use a separate heading for each language.`;
+
+            const promptParts = [{ parts: [{ text: prompt }] }];
+
+            try {
+                const response = await fetch(`${geminiApiUrl}?key=${geminiApiKey}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ contents: promptParts[0].parts }),
+                });
+                const result = await response.json();
+                
+                dictionaryLoading.classList.add('hidden');
+
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    dictionaryOutput.innerHTML = marked.parse(text);
+                    copyDictionaryBtn.classList.remove('hidden');
+                } else {
+                    dictionaryOutput.innerHTML = '<p class="text-red-500">Could not find a definition for the word. Please check the spelling and try again.</p>';
+                }
+
+            } catch (error) {
+                dictionaryLoading.classList.add('hidden');
+                dictionaryOutput.innerHTML = `<p class="text-red-500">An error occurred: ${error.message}</p>`;
+            } finally {
+                searchWordBtn.disabled = false;
+                searchWordBtn.innerHTML = '<i class="fa-solid fa-search mr-2"></i> Search';
+            }
+        });
+
+        copyDictionaryBtn.addEventListener('click', () => {
+            const textToCopy = dictionaryOutput.innerText;
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = textToCopy;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+            
+            const originalText = copyDictionaryBtn.innerHTML;
+            copyDictionaryBtn.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Copied!';
+            copyDictionaryBtn.classList.add('bg-green-500', 'text-white');
+            copyDictionaryBtn.classList.remove('bg-gray-200', 'text-gray-600');
+            setTimeout(() => {
+                copyDictionaryBtn.innerHTML = originalText;
+                copyDictionaryBtn.classList.remove('bg-green-500', 'text-white');
+                copyDictionaryBtn.classList.add('bg-gray-200', 'text-gray-600');
+            }, 2000);
+        });
+
+        // Initial setup
+        window.onload = () => {
+            loadUserDataAndSettings();
+            renderSubjectButtons();
+            updateSolveButtonState();
+        };
+    </script>
+</body>
+</html>
+<script></script></body></html>
